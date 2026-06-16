@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EMA CAPEX">
+<title>EMA CAPEX Rechner</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1F2A44;
+    --green: #5CB800;
+    --green-light: #EAF7E0;
+    --grey-bg: #F5F5F5;
+    --grey-border: #E0E0E0;
+    --text: #1a1a1a;
+    --muted: #888;
+    --input-bg: #FFFDF0;
+    --radius: 10px;
+    --radius-sm: 7px;
+  }
+
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: var(--grey-bg);
+    color: var(--text);
+    font-size: 15px;
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 0 90px 0;
+  }
+
+  /* Header */
+  .header {
+    background: var(--navy);
+    color: white;
+    padding: 18px 16px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-title { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .header-sub { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+
+  /* Tab bar */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px 6px;
+    background: var(--grey-bg);
+    position: sticky;
+    top: 62px;
+    z-index: 99;
+    border-bottom: 1px solid var(--grey-border);
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 4px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    background: #e0e0e0;
+    color: #555;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab.active { background: var(--green); color: white; }
+
+  /* Sections */
+  .content { padding: 12px; }
+
+  .section-header {
+    background: var(--navy);
+    color: white;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 13.5px;
+    border-radius: var(--radius-sm);
+    margin: 18px 0 10px;
+    letter-spacing: 0.2px;
+  }
+
+  /* KPI Cards */
+  .kpi-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .kpi-card {
+    background: var(--green-light);
+    border-radius: var(--radius);
+    padding: 12px 10px;
+    text-align: center;
+    flex: 1;
+    min-width: 0;
+  }
+  .kpi-label { font-size: 10px; color: #5a6b58; margin-bottom: 4px; line-height: 1.2; }
+  .kpi-value { font-size: 18px; font-weight: 800; color: var(--navy); line-height: 1.1; }
+  .kpi-value.green { color: var(--green); }
+
+  /* Fields */
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12.5px; color: #333; margin-bottom: 5px; font-weight: 600; }
+  .field .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .input-wrap { position: relative; }
+  .input-wrap .suffix {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  input[type=text], input[type=number], select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1.5px solid var(--grey-border);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    background: var(--input-bg);
+    color: var(--text);
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  input[type=number] { padding-right: 46px; }
+  input:focus, select:focus { border-color: var(--green); }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 34px;
+  }
+
+  /* Info box */
+  .info-box {
+    background: white;
+    border: 1px solid var(--grey-border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #444;
+    margin-bottom: 4px;
+    line-height: 1.5;
+  }
+  .info-box strong { color: var(--navy); }
+
+  /* CAPEX table */
+  .capex-table { background: white; border-radius: var(--radius); border: 1px solid var(--grey-border); overflow: hidden; }
+  .capex-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 11px;
+    font-size: 12px;
+    border-bottom: 1px solid #f0f0f0;
+    gap: 6px;
+    align-items: center;
+  }
+  .capex-row:nth-child(even) { background: #f8f8f8; }
+  .capex-row .name { flex: 1; color: #333; }
+  .capex-row .cost { font-weight: 700; white-space: nowrap; }
+  .capex-row .share { color: var(--muted); white-space: nowrap; min-width: 40px; text-align: right; }
+  .capex-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 11px 11px;
+    font-size: 13px;
+    font-weight: 800;
+    background: var(--green-light);
+    color: var(--navy);
+    gap: 6px;
+  }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 8px; margin-top: 18px; }
+  .btn {
+    padding: 13px 0;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s;
+    font-family: inherit;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn-primary { flex: 1; background: var(--green); color: white; }
+  .btn-secondary { padding: 13px 18px; background: white; color: #444; border: 1.5px solid var(--grey-border); }
+  .btn-navy { background: var(--navy); color: white; }
+  .btn-danger { background: #fff5f5; color: #c0392b; border: 1.5px solid #f0c0c0; padding: 8px 14px; font-size: 13px; border-radius: 6px; }
+  .btn-full { width: 100%; margin-top: 10px; padding: 13px 0; border-radius: var(--radius-sm); background: var(--green); color: white; border: none; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+
+  /* Project list */
+  .project-card {
+    background: white;
+    border: 1px solid var(--grey-border);
+    border-radius: var(--radius);
+    padding: 13px;
+    margin-bottom: 10px;
+  }
+  .project-card .p-name { font-weight: 800; font-size: 14.5px; margin-bottom: 4px; }
+  .project-card .p-meta { font-size: 12px; color: #666; margin-bottom: 4px; }
+  .project-card .p-date { font-size: 11px; color: #aaa; margin-bottom: 10px; }
+  .project-card .p-actions { display: flex; gap: 8px; }
+  .btn-open { flex: 1; padding: 8px 0; border-radius: 6px; border: none; background: var(--navy); color: white; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+
+  .empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 13.5px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    z-index: 999;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* View states */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #111; color: #f0f0f0; }
+    .tabs { background: #1a1a1a; border-color: #333; }
+    .tab { background: #2a2a2a; color: #aaa; }
+    .section-header { }
+    input, select, textarea { background: #1e1e1e; border-color: #3a3a3a; color: #f0f0f0; }
+    .info-box { background: #1e1e1e; border-color: #3a3a3a; }
+    .capex-table { background: #1e1e1e; border-color: #3a3a3a; }
+    .capex-row { border-color: #2a2a2a; color: #ddd; }
+    .capex-row:nth-child(even) { background: #252525; }
+    .capex-row .name { color: #ccc; }
+    .project-card { background: #1e1e1e; border-color: #3a3a3a; }
+    .kpi-card { background: #1c2e10; }
+    .btn-secondary { background: #222; border-color: #444; color: #ccc; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">EMA CAPEX Rechner</div>
+      <div class="header-sub">PV-Projekt-Eingabe & Kennzahlen</div>
+    </div>
+    
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('form', this)">Eingabe</button>
+    <button class="tab" onclick="switchTab('list', this)" id="tab-list">Projekte (0)</button>
+    <button class="tab" onclick="switchTab('expose', this)">Exposé</button>
+  </div>
+
+  <!-- FORM VIEW -->
+  <div id="view-form" class="view active">
+    <div class="content">
+
+      <!-- KPI Cards -->
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-label">Gesamt-CAPEX</div><div class="kpi-value" id="kpi-capex">–</div></div>
+        <div class="kpi-card"><div class="kpi-label">Spez. Kosten</div><div class="kpi-value" id="kpi-spec">–</div></div>
+        <div class="kpi-card"><div class="kpi-label">Vergütung</div><div class="kpi-value green" id="kpi-verguetung">–</div></div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-label">IRR (20 J)</div><div class="kpi-value green" id="kpi-irr">–</div></div>
+        <div class="kpi-card"><div class="kpi-label">Payback (stat.)</div><div class="kpi-value" id="kpi-payback">–</div></div>
+        <div class="kpi-card"><div class="kpi-label">NPV @ WACC</div><div class="kpi-value" id="kpi-npv">–</div></div>
+      </div>
+
+      <div class="section-header">Projektparameter</div>
+      <div class="field"><label>Projektname</label><input type="text" id="f-projektname" value="Neues PV-Projekt" oninput="recalc()"></div>
+
+      <div class="field">
+        <label>Standort (PLZ &amp; Stadt)</label>
+        <div style="display:flex;gap:8px;">
+          <div class="input-wrap" style="flex:0 0 100px;">
+            <input type="text" id="f-plz" placeholder="67547" maxlength="5" oninput="onStandortChange()" style="padding:11px 12px;">
+          </div>
+          <div class="input-wrap" style="flex:1;">
+            <input type="text" id="f-stadt" placeholder="Worms" oninput="onStandortChange()">
+          </div>
+          <button onclick="searchStandort()" style="padding:0 14px;border-radius:7px;border:none;background:var(--navy);color:white;font-size:18px;cursor:pointer;flex-shrink:0;" title="Karte anzeigen">📍</button>
+        </div>
+        <div id="map-container" style="display:none;margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid var(--grey-border);">
+          <iframe id="map-frame" width="100%" height="220" frameborder="0" scrolling="no" style="display:block;"></iframe>
+          <div id="map-info" style="padding:6px 10px;font-size:11px;color:#666;background:#f8f8f8;"></div>
+        </div>
+      </div>
+
+      <div class="field"><label>Anlagenleistung (kWp)</label><div class="input-wrap"><input type="number" id="f-kwp" value="1000" oninput="recalc();if(tariffMode==='eeg')updateEegDisplay();"><span class="suffix">kWp</span></div></div>
+      <div class="field"><label>Spezifischer Ertrag (kWh/kWp p.a.)</label><div class="input-wrap"><input type="number" id="f-ertrag" value="950" oninput="recalc()"><span class="suffix">kWh/kWp</span></div></div>
+      <div class="field"><label>Strompreis / Einspeisevergütung</label>
+        <!-- Toggle PPA / EEG -->
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button id="btn-ppa" onclick="setTariffMode('ppa')"
+            style="flex:1;padding:10px;border-radius:8px;border:2px solid #1F2A44;background:#1F2A44;color:white;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;">
+            PPA
+          </button>
+          <button id="btn-eeg" onclick="setTariffMode('eeg')"
+            style="flex:1;padding:10px;border-radius:8px;border:2px solid #e0e0e0;background:white;color:#555;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;">
+            EEG
+          </button>
+        </div>
+
+        <!-- PPA: manual input -->
+        <div id="ppa-section">
+          <div class="input-wrap">
+            <input type="number" id="f-strompreis" value="0.08" step="0.0001" oninput="recalc()">
+            <span class="suffix">€/kWh</span>
+          </div>
+          <div class="hint">Manuell vereinbarter PPA-Preis</div>
+        </div>
+
+        <!-- EEG: auto from kWp + Anlagentyp -->
+        <div id="eeg-section" style="display:none;">
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button id="btn-dach" onclick="setAnlagentyp('dach')"
+              style="flex:1;padding:9px;border-radius:7px;border:2px solid #5CB800;background:#5CB800;color:white;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">
+              🏠 Dachanlage
+            </button>
+            <button id="btn-frei" onclick="setAnlagentyp('frei')"
+              style="flex:1;padding:9px;border-radius:7px;border:2px solid #e0e0e0;background:white;color:#555;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">
+              🌿 Freifläche
+            </button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;" id="eeg-einspeisung-row">
+            <button id="btn-teil" onclick="setEinspeisungsart('teil')"
+              style="flex:1;padding:8px;border-radius:7px;border:2px solid #5CB800;background:#5CB800;color:white;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;">
+              Teileinspeisung
+            </button>
+            <button id="btn-voll" onclick="setEinspeisungsart('voll')"
+              style="flex:1;padding:8px;border-radius:7px;border:2px solid #e0e0e0;background:white;color:#555;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;">
+              Volleinspeisung
+            </button>
+          </div>
+          <div class="info-box" id="eeg-result-box" style="background:#EAF7E0;border-color:#5CB800;">
+            <!-- filled by JS -->
+          </div>
+          <!-- hidden input keeps the value in sync -->
+          <input type="hidden" id="f-strompreis-eeg" value="0.08">
+        </div>
+      </div>
+      <div class="field"><label>Jährliche Degradation (%)</label><div class="input-wrap"><input type="number" id="f-degradation" value="0.5" step="0.1" oninput="recalc()"><span class="suffix">%</span></div></div>
+      <div class="field"><label>Betriebskosten p.a. (% von CAPEX)</label><div class="input-wrap"><input type="number" id="f-betriebskosten" value="1.5" step="0.1" oninput="recalc()"><span class="suffix">%</span></div></div>
+      <div class="field"><label>Pachtdauer (Jahre)</label><div class="input-wrap"><input type="number" id="f-pachtdauer" value="20" oninput="recalc()"><span class="suffix">Jahre</span></div></div>
+
+      <div class="section-header">Kalkulation – Module</div>
+      <div class="field"><label>Modulleistung (Wp pro Modul)</label><div class="input-wrap"><input type="number" id="f-mod-wp" value="460" oninput="recalc()"><span class="suffix">Wp</span></div></div>
+      <div class="field"><label>Preis pro Modul (€)</label><div class="input-wrap"><input type="number" id="f-mod-preis" value="75" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="info-box" id="info-module"></div>
+
+      <div class="section-header">Kalkulation – Wechselrichter</div>
+      <div class="field"><label>Hersteller</label>
+        <select id="f-wr-hersteller" onchange="recalc()">
+          <option>Huawei</option><option>SMA</option><option>Sungrow</option><option>Fronius</option>
+          <option>Solaredge</option><option>Growatt</option><option>GoodWe</option><option>Kostal</option>
+          <option>Hoymiles</option><option>Fox ESS</option>
+        </select>
+      </div>
+      <div class="field"><label>Einzelpreis pro Wechselrichter (€)</label><div class="input-wrap"><input type="number" id="f-wr-preis" value="11000" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="field"><label>Anzahl Wechselrichter</label><div class="input-wrap"><input type="number" id="f-wr-anzahl" value="5" oninput="recalc()"><span class="suffix">Stk.</span></div></div>
+      <div class="info-box" id="info-wr"></div>
+
+      <div class="section-header">Kalkulation – Unterkonstruktion</div>
+      <div class="field"><label>Hersteller</label>
+        <select id="f-uk-hersteller" onchange="recalc()">
+          <option>K2 Systems</option><option>Schletter</option><option>Renusol</option><option>Esdec</option>
+          <option>Van der Valk</option><option>Mounting Systems</option><option>Aerocompact</option>
+          <option>S:FLEX</option><option>IBC Solar</option><option>Valmont</option>
+        </select>
+      </div>
+      <div class="field"><label>Preis pro kWp (€/kWp)</label><div class="input-wrap"><input type="number" id="f-uk-kwp" value="90" oninput="recalc()"><span class="suffix">€/kWp</span></div></div>
+      <div class="info-box" id="info-uk"></div>
+
+      <div class="section-header">Kalkulation – DC- und AC-Installation</div>
+      <div class="field"><label>Elektroinstallation (AC) – Preis pro kWp</label><div class="input-wrap"><input type="number" id="f-ac-kwp" value="79" oninput="recalc()"><span class="suffix">€/kWp</span></div></div>
+      <div class="field"><label>Montagearbeiten (DC) – Preis pro kWp</label><div class="input-wrap"><input type="number" id="f-dc-kwp" value="45" oninput="recalc()"><span class="suffix">€/kWp</span></div></div>
+      <div class="info-box" id="info-dcac"></div>
+
+      <div class="section-header">Weitere CAPEX-Positionen</div>
+      <div class="field"><label>Planung, Genehmigung & Engineering (€)</label><div class="input-wrap"><input type="number" id="f-planung" value="35000" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="field"><label>Bauliche Maßnahmen / Erdarbeiten (€)</label><div class="input-wrap"><input type="number" id="f-bau" value="40000" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="field"><label>Logistik & Transport (€)</label><div class="input-wrap"><input type="number" id="f-logistik" value="12000" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="field"><label>Inbetriebnahme & Abnahme (€)</label><div class="input-wrap"><input type="number" id="f-inbetrieb" value="8000" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="field"><label>Sonstige Kosten / Contingency (€)</label><div class="input-wrap"><input type="number" id="f-contingency" value="25000" oninput="recalc()"><span class="suffix">€</span></div></div>
+      <div class="field" id="field-pacht">
+        <label>Einmalige Pachtzahlung (€/kWp)</label>
+        <div class="input-wrap"><input type="number" id="f-pacht-kwp" value="50" oninput="recalc()"><span class="suffix">€/kWp</span></div>
+        <div class="hint" id="hint-pacht"></div>
+      </div>
+      <div class="field"><label>Einmalige Zahlung für Projektrechte (€/kWp)</label><div class="input-wrap"><input type="number" id="f-rechte-kwp" value="30" oninput="recalc()"><span class="suffix">€/kWp</span></div></div>
+
+      <div class="section-header">Cashflow-Annahmen (20 Jahre)</div>
+      <div class="field"><label>Jährliche Strompreissteigerung (%)</label><div class="input-wrap"><input type="number" id="f-preissteigerung" value="2.0" step="0.1" oninput="recalc()"><span class="suffix">%</span></div></div>
+      <div class="field"><label>Diskontierungszinssatz / WACC (%)</label><div class="input-wrap"><input type="number" id="f-wacc" value="6.0" step="0.1" oninput="recalc()"><span class="suffix">%</span></div></div>
+
+      <div class="section-header">CAPEX-Aufstellung</div>
+      <div class="capex-table">
+        <div id="capex-rows"></div>
+        <div class="capex-total">
+          <span>Gesamt-CAPEX</span>
+          <span id="capex-total-val">–</span>
+          <span>100,0 %</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveProject()">Projekt speichern</button>
+        <button class="btn btn-secondary" onclick="newProject()">Neu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div id="view-list" class="view">
+    <div class="content">
+      <div class="section-header" style="margin-top:8px">Gespeicherte Projekte</div>
+      <div id="project-list-container"></div>
+    </div>
+  </div>
+
+  <!-- EXPOSÉ VIEW -->
+  <div id="view-expose" class="view">
+    <div class="content">
+      <div class="section-header" style="margin-top:8px">Investment-Exposé</div>
+      <div style="font-size:13px;color:#555;margin-bottom:12px;line-height:1.5;">
+        Professionelles Exposé für Investoren. Tippe auf „Als PDF speichern" → dann in der Druckvorschau „Als PDF sichern".
+      </div>
+      <button class="btn-full" onclick="printExpose()" style="background:var(--navy);">📄 Als PDF speichern</button>
+      <div id="expose-preview" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// State
+// ============================================================
+let savedProjects = [];
+const STORAGE_KEY = "ema-capex-projects-v1";
+
+function loadStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) savedProjects = JSON.parse(raw);
+  } catch(e) {}
+  updateProjectCount();
+}
+
+function saveStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProjects)); } catch(e) {}
+}
+
+// ============================================================
+// Tab switching
+// ============================================================
+function switchTab(id, btn) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("view-" + id).classList.add("active");
+  btn.classList.add("active");
+  if (id === "list") renderProjectList();
+  if (id === "expose") buildExposePreview();
+}
+
+// ============================================================
+// Formatters
+// ============================================================
+const fmt = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 });
+const fmt2 = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 });
+const fmtPct = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function eur(v) { return fmt.format(v ?? 0) + " €"; }
+function eurKwp(v) { return fmt.format(v ?? 0) + " €/kWp"; }
+function pct(v) { return fmtPct.format((v ?? 0) * 100) + " %"; }
+function numStr(v, d) { return (d ? fmt2 : fmt).format(v ?? 0); }
+
+// ============================================================
+// Read form values
+// ============================================================
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function str(id) { return document.getElementById(id).value || ""; }
+
+function getProject() {
+  return {
+    id: window._currentId || null,
+    createdAt: window._currentCreatedAt || null,
+    projektname: str("f-projektname"),
+    plz: str("f-plz"),
+    stadt: str("f-stadt"),
+    anlagenleistungKwp: val("f-kwp"),
+    spezErtragKwhKwp: val("f-ertrag"),
+    strompreisEurKwh: val("f-strompreis"),
+    degradationPct: val("f-degradation"),
+    betriebskostenPct: val("f-betriebskosten"),
+    pachtdauerJahre: val("f-pachtdauer"),
+    modulleistungWp: val("f-mod-wp"),
+    preisProModul: val("f-mod-preis"),
+    wrHersteller: str("f-wr-hersteller"),
+    wrEinzelpreis: val("f-wr-preis"),
+    wrAnzahl: val("f-wr-anzahl"),
+    ukHersteller: str("f-uk-hersteller"),
+    ukPreisProKwp: val("f-uk-kwp"),
+    acPreisProKwp: val("f-ac-kwp"),
+    dcPreisProKwp: val("f-dc-kwp"),
+    planungEngineering: val("f-planung"),
+    baulicheMassnahmen: val("f-bau"),
+    logistikTransport: val("f-logistik"),
+    inbetriebnahme: val("f-inbetrieb"),
+    contingency: val("f-contingency"),
+    pachtzahlungProKwp: val("f-pacht-kwp"),
+    projektrechteProKwp: val("f-rechte-kwp"),
+    strompreissteigerungPct: val("f-preissteigerung"),
+    waccPct: val("f-wacc"),
+  };
+}
+
+function loadIntoForm(p) {
+  window._currentId = p.id;
+  window._currentCreatedAt = p.createdAt;
+  document.getElementById("f-projektname").value = p.projektname || "";
+  document.getElementById("f-plz").value = p.plz || "";
+  document.getElementById("f-stadt").value = p.stadt || "";
+  document.getElementById("f-kwp").value = p.anlagenleistungKwp;
+  document.getElementById("f-ertrag").value = p.spezErtragKwhKwp;
+  document.getElementById("f-strompreis").value = p.strompreisEurKwh;
+  document.getElementById("f-degradation").value = p.degradationPct;
+  document.getElementById("f-betriebskosten").value = p.betriebskostenPct;
+  document.getElementById("f-pachtdauer").value = p.pachtdauerJahre;
+  document.getElementById("f-mod-wp").value = p.modulleistungWp;
+  document.getElementById("f-mod-preis").value = p.preisProModul;
+  document.getElementById("f-wr-hersteller").value = p.wrHersteller;
+  document.getElementById("f-wr-preis").value = p.wrEinzelpreis;
+  document.getElementById("f-wr-anzahl").value = p.wrAnzahl;
+  document.getElementById("f-uk-hersteller").value = p.ukHersteller;
+  document.getElementById("f-uk-kwp").value = p.ukPreisProKwp;
+  document.getElementById("f-ac-kwp").value = p.acPreisProKwp;
+  document.getElementById("f-dc-kwp").value = p.dcPreisProKwp;
+  document.getElementById("f-planung").value = p.planungEngineering;
+  document.getElementById("f-bau").value = p.baulicheMassnahmen;
+  document.getElementById("f-logistik").value = p.logistikTransport;
+  document.getElementById("f-inbetrieb").value = p.inbetriebnahme;
+  document.getElementById("f-contingency").value = p.contingency;
+  document.getElementById("f-pacht-kwp").value = p.pachtzahlungProKwp;
+  document.getElementById("f-rechte-kwp").value = p.projektrechteProKwp;
+  document.getElementById("f-preissteigerung").value = p.strompreissteigerungPct;
+  document.getElementById("f-wacc").value = p.waccPct;
+  recalc();
+}
+
+// ============================================================
+// Core calculations
+// ============================================================
+function calcAll(p) {
+  const kwp = p.anlagenleistungKwp;
+  const moduleCount = kwp > 0 ? Math.ceil((kwp * 1000) / (p.modulleistungWp || 1)) : 0;
+  const moduleCost = moduleCount * p.preisProModul;
+  const actualKwp = (moduleCount * p.modulleistungWp) / 1000;
+  const wrTotal = p.wrEinzelpreis * p.wrAnzahl;
+  const wrEurPerKwp = kwp > 0 ? wrTotal / kwp : 0;
+  const ukTotal = p.ukPreisProKwp * kwp;
+  const dcTotal = p.dcPreisProKwp * kwp;
+  const acTotal = p.acPreisProKwp * kwp;
+
+  const positions = [
+    { name: "PV-Module", cost: moduleCost },
+    { name: "Wechselrichter", cost: wrTotal },
+    { name: "Unterkonstruktion / Montagesystem", cost: ukTotal },
+    { name: "Elektroinstallation (AC)", cost: acTotal },
+    { name: "Montagearbeiten (DC)", cost: dcTotal },
+    { name: "Planung, Genehmigung & Engineering", cost: p.planungEngineering },
+    { name: "Bauliche Maßnahmen / Erdarbeiten", cost: p.baulicheMassnahmen },
+    { name: "Logistik & Transport", cost: p.logistikTransport },
+    { name: "Inbetriebnahme & Abnahme", cost: p.inbetriebnahme },
+    { name: "Sonstige Kosten / Contingency", cost: p.contingency },
+    { name: "Einmalige Pachtzahlung", cost: p.pachtzahlungProKwp * kwp },
+    { name: "Einmalige Zahlung für Projektrechte", cost: p.projektrechteProKwp * kwp },
+  ];
+
+  const totalCapex = positions.reduce((s, x) => s + x.cost, 0);
+  const posWithShare = positions.map(x => ({ ...x, share: totalCapex > 0 ? x.cost / totalCapex : 0 }));
+  const specificCapex = kwp > 0 ? totalCapex / kwp : 0;
+
+  const energyY1 = kwp * p.spezErtragKwhKwp;
+  const revenueY1 = energyY1 * p.strompreisEurKwh;
+  const opexY1 = totalCapex * (p.betriebskostenPct / 100);
+  const ncfY1 = revenueY1 - opexY1;
+  const staticPayback = ncfY1 > 0 ? totalCapex / ncfY1 : null;
+
+  const degr = p.degradationPct / 100;
+  const priceGrowth = p.strompreissteigerungPct / 100;
+  const wacc = p.waccPct / 100;
+  const opexPct = p.betriebskostenPct / 100;
+
+  const cashflows = [-totalCapex];
+  let energy = energyY1, price = p.strompreisEurKwh;
+  const years = [{ year: 0, cum: -totalCapex }];
+  let cum = -totalCapex;
+
+  for (let y = 1; y <= 20; y++) {
+    if (y > 1) { energy *= (1 - degr); price *= (1 + priceGrowth); }
+    const ncf = energy * price - totalCapex * opexPct;
+    cum += ncf;
+    cashflows.push(ncf);
+    years.push({ year: y, cum });
+  }
+
+  // IRR Newton-Raphson
+  let irr = 0.1;
+  for (let i = 0; i < 100; i++) {
+    const f = cashflows.reduce((s, cf, i) => s + cf / Math.pow(1 + irr, i), 0);
+    const d = cashflows.reduce((s, cf, i) => s - i * cf / Math.pow(1 + irr, i + 1), 0);
+    if (Math.abs(d) < 1e-9) break;
+    const next = irr - f / d;
+    if (Math.abs(next - irr) < 1e-7) { irr = next; break; }
+    irr = next;
+  }
+  if (!isFinite(irr) || isNaN(irr)) irr = 0;
+
+  const npv = cashflows.reduce((s, cf, i) => s + cf / Math.pow(1 + wacc, i), 0);
+  let dynPayback = null;
+  for (let y = 0; y <= 20; y++) { if (years[y].cum >= 0) { dynPayback = y; break; } }
+
+  return { moduleCount, moduleCost, actualKwp, wrTotal, wrEurPerKwp, ukTotal, dcTotal, acTotal,
+           positions: posWithShare, totalCapex, specificCapex, energyY1, revenueY1, opexY1, ncfY1,
+           staticPayback, years, irr, npv, dynPayback };
+}
+
+// ============================================================
+// UI update
+// ============================================================
+function recalc() {
+  const p = getProject();
+  const c = calcAll(p);
+
+  // KPIs
+  document.getElementById("kpi-capex").textContent = eur(c.totalCapex);
+  document.getElementById("kpi-spec").textContent = eurKwp(c.specificCapex);
+  document.getElementById("kpi-irr").textContent = pct(c.irr);
+  document.getElementById("kpi-payback").textContent = c.staticPayback ? numStr(c.staticPayback, true) + " J." : "–";
+  document.getElementById("kpi-npv").textContent = eur(c.npv);
+
+  // Vergütung KPI
+  const strompr = val("f-strompreis");
+  const verguetungLabel = tariffMode === 'eeg'
+    ? (val("f-kwp") >= 100 && anlagentyp !== 'frei' ? 'AW' : 'EEG')
+    : 'PPA';
+  document.getElementById("kpi-verguetung").textContent =
+    (strompr * 100).toFixed(2).replace('.',',') + " ct (" + verguetungLabel + ")";
+
+  // Info boxes
+  document.getElementById("info-module").innerHTML =
+    `Benötigte Module: <strong>${fmt.format(c.moduleCount)} Stk.</strong> · Tatsächliche Leistung: <strong>${fmt2.format(c.actualKwp)} kWp</strong> · Gesamtkosten: <strong>${eur(c.moduleCost)}</strong>`;
+  document.getElementById("info-wr").innerHTML =
+    `Gesamtpreis Wechselrichter: <strong>${eur(c.wrTotal)}</strong> (${eurKwp(c.wrEurPerKwp)})`;
+  document.getElementById("info-uk").innerHTML =
+    `Gesamtkosten Unterkonstruktion: <strong>${eur(c.ukTotal)}</strong>`;
+  document.getElementById("info-dcac").innerHTML =
+    `AC: <strong>${eur(c.acTotal)}</strong> · DC: <strong>${eur(c.dcTotal)}</strong>`;
+  document.getElementById("hint-pacht").textContent =
+    `Pachtdauer: ${p.pachtdauerJahre} Jahre (siehe Projektparameter)`;
+
+  // CAPEX table
+  const rows = document.getElementById("capex-rows");
+  rows.innerHTML = c.positions.map((pos, i) =>
+    `<div class="capex-row">
+      <span class="name">${pos.name}</span>
+      <span class="cost">${eur(pos.cost)}</span>
+      <span class="share">${pct(pos.share)}</span>
+    </div>`
+  ).join("");
+  document.getElementById("capex-total-val").textContent = eur(c.totalCapex);
+}
+
+// ============================================================
+// Project management
+// ============================================================
+function saveProject() {
+  const p = getProject();
+  if (!p.id) { p.id = Date.now(); window._currentId = p.id; }
+  if (!p.createdAt) { p.createdAt = new Date().toISOString(); window._currentCreatedAt = p.createdAt; }
+  savedProjects = [p, ...savedProjects.filter(x => x.id !== p.id)];
+  saveStorage();
+  updateProjectCount();
+  showToast("Projekt gespeichert ✓");
+}
+
+function newProject() {
+  window._currentId = null;
+  window._currentCreatedAt = null;
+  loadIntoForm({
+    projektname: "Neues PV-Projekt", plz: "", stadt: "", anlagenleistungKwp: 1000, spezErtragKwhKwp: 950,
+    strompreisEurKwh: 0.08, degradationPct: 0.5, betriebskostenPct: 1.5, pachtdauerJahre: 20,
+    modulleistungWp: 460, preisProModul: 75, wrHersteller: "Huawei", wrEinzelpreis: 11000,
+    wrAnzahl: 5, ukHersteller: "K2 Systems", ukPreisProKwp: 90, acPreisProKwp: 79,
+    dcPreisProKwp: 45, planungEngineering: 35000, baulicheMassnahmen: 40000,
+    logistikTransport: 12000, inbetriebnahme: 8000, contingency: 25000,
+    pachtzahlungProKwp: 50, projektrechteProKwp: 30, strompreissteigerungPct: 2.0, waccPct: 6.0,
+  });
+}
+
+function deleteProject(id) {
+  savedProjects = savedProjects.filter(p => p.id !== id);
+  saveStorage();
+  updateProjectCount();
+  renderProjectList();
+}
+
+function updateProjectCount() {
+  document.getElementById("tab-list").textContent = `Projekte (${savedProjects.length})`;
+}
+
+function renderProjectList() {
+  const container = document.getElementById("project-list-container");
+  if (savedProjects.length === 0) {
+    container.innerHTML = '<div class="empty-state">Noch keine Projekte gespeichert.</div>';
+    return;
+  }
+  container.innerHTML = savedProjects.map(p => {
+    const c = calcAll(p);
+    const d = new Date(p.createdAt).toLocaleString("de-DE");
+    return `<div class="project-card">
+      <div class="p-name">${p.projektname}</div>
+      <div class="p-meta">${fmt.format(p.anlagenleistungKwp)} kWp · ${eur(c.totalCapex)} · IRR ${pct(c.irr)}</div>
+      <div class="p-date">Gespeichert: ${d}</div>
+      <div class="p-actions">
+        <button class="btn-open" onclick="openProject(${p.id})">Öffnen</button>
+        <button class="btn btn-danger" onclick="deleteProject(${p.id})">Löschen</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function openProject(id) {
+  const p = savedProjects.find(x => x.id === id);
+  if (!p) return;
+  loadIntoForm(p);
+  switchTab("form", document.querySelectorAll(".tab")[0]);
+}
+
+// ============================================================
+// Exposé / PDF
+// ============================================================
+function exposeHTML(p, c) {
+  const today = new Date().toLocaleDateString("de-DE", { day:"2-digit", month:"long", year:"numeric" });
+  const yr5 = c.years[5]?.cum ?? 0;
+  const yr10 = c.years[10]?.cum ?? 0;
+  const yr15 = c.years[15]?.cum ?? 0;
+  const yr20 = c.years[20]?.cum ?? 0;
+
+  const posRows = c.positions.map((pos, i) => `
+    <tr style="background:${i%2===1?'#f8f9fb':'white'}">
+      <td style="padding:5px 10px;font-size:11px;color:#333;">${pos.name}</td>
+      <td style="padding:5px 10px;font-size:11px;text-align:right;font-weight:600;">${eur(pos.cost)}</td>
+      <td style="padding:5px 10px;font-size:11px;text-align:right;color:#666;">${pct(pos.share)}</td>
+      <td style="padding:5px 10px;font-size:11px;text-align:right;color:#666;">${eurKwp(pos.cost / (p.anlagenleistungKwp||1))}</td>
+    </tr>`).join("");
+
+  return `
+  <div style="font-family:-apple-system,Arial,sans-serif;color:#1a1a1a;background:white;max-width:700px;margin:0 auto;">
+
+    <!-- Header -->
+    <div style="background:#1F2A44;padding:28px 28px 20px;color:white;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-size:11px;letter-spacing:2px;opacity:0.6;text-transform:uppercase;margin-bottom:6px;">Investment-Exposé</div>
+          <div style="font-size:24px;font-weight:800;letter-spacing:-0.5px;line-height:1.2;">${p.projektname}</div>
+          <div style="font-size:13px;opacity:0.75;margin-top:6px;">Photovoltaik-Projekt · ${fmt.format(p.anlagenleistungKwp)} kWp${p.plz||p.stadt ? ' · 📍 '+(p.plz?p.plz+' ':'')+p.stadt : ''}</div>
+        </div>
+        <div style="text-align:right;">
+          
+          <div style="opacity:0.7;font-size:11px;">${today}</div>
+        </div>
+      </div>
+      <!-- Green accent bar -->
+      <div style="height:3px;background:#5CB800;margin-top:18px;border-radius:2px;"></div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div style="display:flex;gap:0;border-bottom:2px solid #f0f0f0;">
+      ${[
+        ["Gesamt-CAPEX", eur(c.totalCapex), "#1F2A44"],
+        ["Spez. Investkosten", eurKwp(c.specificCapex), "#1F2A44"],
+        ["IRR (20 Jahre)", pct(c.irr), "#5CB800"],
+        ["Payback (statisch)", c.staticPayback ? numStr(c.staticPayback,true)+" J." : "–", "#1F2A44"],
+        ["NPV @ WACC", eur(c.npv), "#1F2A44"],
+      ].map(([label, value, color]) => `
+        <div style="flex:1;padding:14px 8px;text-align:center;border-right:1px solid #f0f0f0;">
+          <div style="font-size:9.5px;color:#888;margin-bottom:5px;line-height:1.2;">${label}</div>
+          <div style="font-size:15px;font-weight:800;color:${color};line-height:1.1;">${value}</div>
+        </div>`).join("")}
+    </div>
+
+    <!-- Two columns: Projektübersicht + Wirtschaftlichkeit -->
+    <div style="display:flex;gap:0;border-bottom:2px solid #f0f0f0;">
+      <div style="flex:1;padding:18px 20px;border-right:1px solid #f0f0f0;">
+        <div style="font-size:11px;font-weight:700;color:#1F2A44;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid #5CB800;">Projektübersicht</div>
+        ${[
+          ["Anlagenleistung", fmt.format(p.anlagenleistungKwp) + " kWp"],
+          ["Standort", (p.plz||p.stadt) ? (p.plz?p.plz+' ':'')+p.stadt : '–'],
+          ["Spez. Ertrag", fmt.format(p.spezErtragKwhKwp) + " kWh/kWp p.a."],
+          ["Energieertrag Jahr 1", fmt.format(Math.round(c.energyY1)) + " kWh"],
+          ["Einspeisevergütung", p.strompreisEurKwh.toFixed(4).replace(".",",") + " €/kWh" + (tariffMode === 'eeg' ? (p.anlagenleistungKwp >= 100 && anlagentyp !== 'frei' ? ' (EEG – Anzulegender Wert)' : ' (EEG)') : ' (PPA)') ],
+          ["Pachtdauer", p.pachtdauerJahre + " Jahre"],
+          ["Module (Anzahl)", fmt.format(c.moduleCount) + " Stk."],
+          ["Modulleistung", fmt.format(p.modulleistungWp) + " Wp"],
+          ["Wechselrichter", p.wrHersteller + " (" + p.wrAnzahl + " Stk.)"],
+          ["Unterkonstruktion", p.ukHersteller],
+        ].map(([k,v]) => `
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f5f5f5;font-size:11px;">
+            <span style="color:#666;">${k}</span>
+            <span style="font-weight:600;color:#1a1a1a;">${v}</span>
+          </div>`).join("")}
+      </div>
+      <div style="flex:1;padding:18px 20px;">
+        <div style="font-size:11px;font-weight:700;color:#1F2A44;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid #5CB800;">Wirtschaftlichkeit</div>
+        ${[
+          ["Jährl. Erlös (Jahr 1)", eur(c.revenueY1)],
+          ["Jährl. Betriebskosten", eur(c.opexY1)],
+          ["Jährl. Netto-Cashflow", eur(c.ncfY1)],
+          ["Statischer Payback", c.staticPayback ? numStr(c.staticPayback,true)+" Jahre" : "–"],
+          ["Dynamischer Payback", c.dynPayback !== null ? c.dynPayback+" Jahre (ca.)" : "> 20 Jahre"],
+          ["IRR (20 Jahre)", pct(c.irr)],
+          ["NPV @ "+ p.waccPct+"% WACC", eur(c.npv)],
+          ["Betriebskosten p.a.", p.betriebskostenPct.toFixed(1).replace(".",",")+"%  von CAPEX"],
+          ["Strompreissteigerung", p.strompreissteigerungPct.toFixed(1).replace(".",",")+"% p.a."],
+        ].map(([k,v]) => `
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f5f5f5;font-size:11px;">
+            <span style="color:#666;">${k}</span>
+            <span style="font-weight:600;color:#1a1a1a;">${v}</span>
+          </div>`).join("")}
+      </div>
+    </div>
+
+    <!-- Google Maps Standort -->
+    ${(p.plz || p.stadt) ? (() => {
+      const q = encodeURIComponent([p.plz, p.stadt, 'Deutschland'].filter(Boolean).join(' '));
+      const gmSrc = `https://www.google.com/maps?q=${q}&output=embed&z=13`;
+      return `<div style="padding:14px 20px 0;">
+        <div style="font-size:11px;font-weight:700;color:#1F2A44;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #5CB800;">📍 Projektstandort</div>
+        <iframe
+          src="${gmSrc}"
+          width="100%" height="220" frameborder="0" style="border-radius:8px;display:block;"
+          allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+        <div style="font-size:10px;color:#aaa;margin-top:4px;text-align:right;">Quelle: Google Maps · ${[p.plz,p.stadt].filter(Boolean).join(' ')}</div>
+      </div>`;
+    })() : ''}
+
+    <!-- CAPEX Aufstellung -->
+    <div style="padding:18px 20px 0;">
+      <div style="font-size:11px;font-weight:700;color:#1F2A44;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #5CB800;">CAPEX-Aufstellung</div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#1F2A44;">
+            <th style="padding:7px 10px;font-size:10px;font-weight:700;color:white;text-align:left;">Position</th>
+            <th style="padding:7px 10px;font-size:10px;font-weight:700;color:white;text-align:right;">Kosten (€)</th>
+            <th style="padding:7px 10px;font-size:10px;font-weight:700;color:white;text-align:right;">Anteil</th>
+            <th style="padding:7px 10px;font-size:10px;font-weight:700;color:white;text-align:right;">€/kWp</th>
+          </tr>
+        </thead>
+        <tbody>${posRows}</tbody>
+        <tfoot>
+          <tr style="background:#EAF7E0;border-top:2px solid #5CB800;">
+            <td style="padding:8px 10px;font-size:12px;font-weight:800;color:#1F2A44;">Gesamt-CAPEX</td>
+            <td style="padding:8px 10px;font-size:12px;font-weight:800;color:#1F2A44;text-align:right;">${eur(c.totalCapex)}</td>
+            <td style="padding:8px 10px;font-size:12px;font-weight:800;color:#1F2A44;text-align:right;">100,0 %</td>
+            <td style="padding:8px 10px;font-size:12px;font-weight:800;color:#1F2A44;text-align:right;">${eurKwp(c.specificCapex)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Cashflow summary table -->
+    <div style="padding:18px 20px 0;">
+      <div style="font-size:11px;font-weight:700;color:#1F2A44;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #5CB800;">Kumulierter Cashflow – Meilensteine</div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#1F2A44;">
+            ${[0,5,10,15,20].map(y => `<th style="padding:7px 8px;font-size:10px;color:white;font-weight:700;text-align:center;">Jahr ${y}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#f8f9fb;">
+            ${[0,5,10,15,20].map(y => {
+              const v = c.years[y]?.cum ?? 0;
+              const col = v >= 0 ? "#5CB800" : "#c0392b";
+              return `<td style="padding:8px;font-size:11px;text-align:center;font-weight:700;color:${col};">${eur(v)}</td>`;
+            }).join("")}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer -->
+    <div style="margin:20px 20px 0;padding:14px 0;border-top:1px solid #e0e0e0;">
+      <div style="font-size:9.5px;color:#aaa;line-height:1.5;">
+        Dieses Exposé wurde auf Basis der eingegebenen Projektparameter erstellt und dient ausschließlich der ersten Orientierung. 
+        Alle Angaben basieren auf Annahmen und stellen keine Garantie für zukünftige Erträge dar. 
+        EMA Enterprise GmbH · Worms · erstellt am ${today}
+      </div>
+    </div>
+
+  </div>`;
+}
+
+function buildExposePreview() {
+  const p = getProject();
+  const c = calcAll(p);
+  document.getElementById("expose-preview").innerHTML = exposeHTML(p, c);
+}
+
+function printExpose() {
+  const p = getProject();
+  const c = calcAll(p);
+  const html = `<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="UTF-8">
+<title>Exposé – ${p.projektname}</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,Arial,sans-serif; background:white; }
+  @page { margin:0; size:A4; }
+  @media print {
+    body { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head><body>${exposeHTML(p, c)}</body></html>`;
+
+  const win = window.open("", "_blank");
+  if (!win) { showToast("Popup blockiert – bitte erlauben"); return; }
+  win.document.write(html);
+  win.document.close();
+  win.onload = () => { win.focus(); win.print(); };
+}
+
+
+
+
+// ============================================================
+// EEG / PPA Tariff Mode
+// ============================================================
+let tariffMode = 'ppa';
+let anlagentyp = 'dach';
+let einspeisungsart = 'teil';
+
+// EEG Sätze Feb–Jul 2026 (Quelle: Bundesnetzagentur)
+// Dachanlagen Teileinspeisung (feste Vergütung, bis 100 kWp)
+const EEG_DACH_TEIL = [
+  { maxKwp: 10,  rate: 0.0778 },
+  { maxKwp: 40,  rate: 0.0673 },
+  { maxKwp: 100, rate: 0.0550 },
+];
+// Dachanlagen Volleinspeisung (feste Vergütung, bis 100 kWp)
+const EEG_DACH_VOLL = [
+  { maxKwp: 10,  rate: 0.1234 },
+  { maxKwp: 40,  rate: 0.1045 },
+  { maxKwp: 100, rate: 0.1100 },
+];
+// Anzulegender Wert (AW) für Direktvermarktung ≥100 kWp (Feb–Jul 2026)
+// AW = feste Vergütung + 0,40 ct/kWh (§53 EEG)
+// Ab 1.000 kWp: Ausschreibungsverfahren, kein gesetzlicher AW
+const AW_DIREKT_DACH = 0.0680;   // > 100 kWp Dachanlage, AW Feb–Jul 2026
+const AW_DIREKT_FREI = 0.0626;   // Freifläche (pauschal, auch für Direktvermarktung)
+const EEG_FREI_RATE  = 0.0626;   // Freifläche EEG (bis 1.000 kWp)
+
+function getEegRate(kwp) {
+  if (anlagentyp === 'frei') return EEG_FREI_RATE;
+  if (kwp >= 1000) return null;   // Ausschreibungspflicht – kein gesetzlicher AW
+  if (kwp >= 100)  return AW_DIREKT_DACH; // Direktvermarktung → Anzulegender Wert
+  const table = einspeisungsart === 'voll' ? EEG_DACH_VOLL : EEG_DACH_TEIL;
+  let totalEnergy = 0, totalRevenue = 0, remaining = kwp, prevMax = 0;
+  for (const tier of table) {
+    const tierSize = Math.min(remaining, tier.maxKwp - prevMax);
+    if (tierSize <= 0) break;
+    totalEnergy += tierSize;
+    totalRevenue += tierSize * tier.rate;
+    remaining -= tierSize;
+    prevMax = tier.maxKwp;
+    if (remaining <= 0) break;
+  }
+  return totalEnergy > 0 ? totalRevenue / totalEnergy : table[0].rate;
+}
+
+function getEegLabel(kwp) {
+  if (anlagentyp === 'frei') {
+    return `🌿 <strong>Freifläche: 6,26 ct/kWh</strong> — EEG Feb–Jul 2026 (pauschal)<br>
+      <span style="font-size:10px;color:#666;">✅ In Kalkulation übernommen · Quelle: Bundesnetzagentur · 20 Jahre garantiert</span>`;
+  }
+  if (kwp >= 1000) {
+    return `<div style="color:#7d3c00;background:#fff8e1;border:1px solid #f5c518;border-radius:7px;padding:10px 12px;font-size:12px;line-height:1.6;">
+      <strong>⚠️ Ab 1.000 kWp: Ausschreibungspflicht (§5 EEG)</strong><br>
+      Der anzulegende Wert wird durch Ausschreibungsverfahren der Bundesnetzagentur individuell ermittelt.<br>
+      <span style="font-size:10px;color:#555;margin-top:6px;display:block;">Bitte <strong>PPA-Modus</strong> verwenden und den verhandelten Erlös oder den Ausschreibungszuschlag manuell eintragen.<br>
+      <a href="https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/ErneuerbareEnergien/Ausschreibungen/start.html" target="_blank" style="color:#1F2A44;">→ BNetzA Ausschreibungsergebnisse</a></span>
+    </div>`;
+  }
+  if (kwp >= 100) {
+    const aw = AW_DIREKT_DACH;
+    const awStr = (aw * 100).toFixed(2).replace('.',',');
+    // Current monthly marktwerte 2026
+    const monate = [
+      {m:'Jan 2026', mw:11.019}, {m:'Feb 2026', mw:7.717}, {m:'Mär 2026', mw:5.455},
+      {m:'Apr 2026', mw:null},   {m:'Mai 2026', mw:null},   {m:'Jun 2026', mw:null},
+    ];
+    const praemieRows = monate.map(({m, mw}) => {
+      if (mw === null) return `<tr style="background:#f0faf0;color:#888;">
+        <td style="padding:3px 8px;">${m}</td>
+        <td style="padding:3px 8px;text-align:right;">–</td>
+        <td style="padding:3px 8px;text-align:right;">–</td>
+        <td style="padding:3px 8px;text-align:right;font-style:italic;font-size:10px;">noch nicht verfügbar</td>
+      </tr>`;
+      const praemie = Math.max(0, aw*100 - mw);
+      const gesamt = mw + praemie;
+      return `<tr style="background:#f0faf0;">
+        <td style="padding:3px 8px;">${m}</td>
+        <td style="padding:3px 8px;text-align:right;">${mw.toFixed(2).replace('.',',')} ct</td>
+        <td style="padding:3px 8px;text-align:right;color:#5CB800;font-weight:600;">${praemie.toFixed(2).replace('.',',')} ct</td>
+        <td style="padding:3px 8px;text-align:right;font-weight:700;">${gesamt.toFixed(2).replace('.',',')} ct</td>
+      </tr>`;
+    }).join('');
+    return `<div style="background:#EAF7E0;border:1px solid #5CB800;border-radius:7px;padding:10px 12px;font-size:12px;line-height:1.6;color:#1a3a0a;">
+      <strong>⚡ Direktvermarktung (§5 EEG) — Anzulegender Wert automatisch übernommen</strong>
+      <div style="background:white;border-radius:6px;padding:6px 8px;margin:8px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
+        <span>Anzulegender Wert (AW) Feb–Jul 2026</span>
+        <span style="font-weight:800;color:#5CB800;font-size:16px;">${awStr} ct/kWh ✅</span>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:#1F2A44;margin:8px 0 4px;">Aktuelle Marktprämien (Quelle: netztransparenz.de)</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <tr style="background:#1F2A44;color:white;">
+          <td style="padding:4px 8px;font-weight:600;">Monat</td>
+          <td style="padding:4px 8px;font-weight:600;text-align:right;">Marktwert</td>
+          <td style="padding:4px 8px;font-weight:600;text-align:right;">Marktprämie</td>
+          <td style="padding:4px 8px;font-weight:600;text-align:right;">Gesamterlös</td>
+        </tr>
+        ${praemieRows}
+      </table>
+      <div style="margin-top:8px;font-size:10.5px;color:#3a6b3a;">
+        <strong>Marktprämie = AW − Monatsmarktwert Solar</strong> (wird nie negativ)<br>
+        Gesamterlös ≈ immer mind. dem Anzulegenden Wert von ${awStr} ct/kWh<br>
+        <span style="font-size:10px;">Jahresmarktwert 2025: 4,51 ct/kWh · Prognose 2026: 4–5 ct/kWh<br>
+        Quelle: Bundesnetzagentur / netztransparenz.de · Stand Jun 2026 · Ab Aug 2026 −1% Degression<br>
+        <a href="https://www.netztransparenz.de" target="_blank" style="color:#1F2A44;">→ netztransparenz.de (tagesaktuelle Werte)</a></span>
+      </div>
+    </div>`;
+  }
+  const table = einspeisungsart === 'voll' ? EEG_DACH_VOLL : EEG_DACH_TEIL;
+  const art = einspeisungsart === 'voll' ? 'Volleinspeisung' : 'Teileinspeisung';
+  let lines = [], remaining = kwp, prevMax = 0;
+  for (const tier of table) {
+    const tierSize = Math.min(remaining, tier.maxKwp - prevMax);
+    if (tierSize <= 0) break;
+    lines.push(`${tierSize.toFixed(1)} kWp × ${(tier.rate*100).toFixed(2).replace('.',',')} ct/kWh`);
+    remaining -= tierSize;
+    prevMax = tier.maxKwp;
+    if (remaining <= 0) break;
+  }
+  const avg = getEegRate(kwp);
+  const avgStr = (avg * 100).toFixed(2).replace('.',',');
+  return `🏠 Dachanlage – ${art} (EEG Feb–Jul 2026)<br>${lines.join(' + ')}<br>→ Ø <strong>${avgStr} ct/kWh</strong><br><span style="font-size:10px;color:#666;">Quelle: Bundesnetzagentur · 20 Jahre garantiert</span>`;
+}
+
+function setTariffMode(mode) {
+  tariffMode = mode;
+  const isPPA = mode === 'ppa';
+  document.getElementById('ppa-section').style.display = isPPA ? '' : 'none';
+  document.getElementById('eeg-section').style.display = isPPA ? 'none' : '';
+  const activeStyle = 'flex:1;padding:10px;border-radius:8px;border:2px solid #1F2A44;background:#1F2A44;color:white;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;';
+  const inactiveStyle = 'flex:1;padding:10px;border-radius:8px;border:2px solid #e0e0e0;background:white;color:#555;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;';
+  document.getElementById('btn-ppa').style.cssText = isPPA ? activeStyle : inactiveStyle;
+  document.getElementById('btn-eeg').style.cssText = !isPPA ? activeStyle : inactiveStyle;
+  if (!isPPA) updateEegDisplay();
+  recalc();
+}
+
+function setAnlagentyp(typ) {
+  anlagentyp = typ;
+  const isDach = typ === 'dach';
+  const activeA = 'flex:1;padding:9px;border-radius:7px;border:2px solid #5CB800;background:#5CB800;color:white;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;';
+  const inactiveA = 'flex:1;padding:9px;border-radius:7px;border:2px solid #e0e0e0;background:white;color:#555;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;';
+  document.getElementById('btn-dach').style.cssText = isDach ? activeA : inactiveA;
+  document.getElementById('btn-frei').style.cssText = !isDach ? activeA : inactiveA;
+  document.getElementById('eeg-einspeisung-row').style.display = isDach ? '' : 'none';
+  updateEegDisplay();
+  recalc();
+}
+
+function setEinspeisungsart(art) {
+  einspeisungsart = art;
+  const isTeil = art === 'teil';
+  const activeE = 'flex:1;padding:8px;border-radius:7px;border:2px solid #5CB800;background:#5CB800;color:white;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;';
+  const inactiveE = 'flex:1;padding:8px;border-radius:7px;border:2px solid #e0e0e0;background:white;color:#555;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;';
+  document.getElementById('btn-teil').style.cssText = isTeil ? activeE : inactiveE;
+  document.getElementById('btn-voll').style.cssText = !isTeil ? activeE : inactiveE;
+  updateEegDisplay();
+  recalc();
+}
+
+function updateEegDisplay() {
+  const kwp = parseFloat(document.getElementById('f-kwp').value) || 0;
+  const rate = getEegRate(kwp);
+  if (rate !== null) {
+    document.getElementById('f-strompreis').value = rate;
+  }
+  // For ≥1000kWp (Ausschreibung), don't overwrite – user must enter manually via PPA mode
+  document.getElementById('eeg-result-box').innerHTML = getEegLabel(kwp);
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+
+// ============================================================
+// Standort / Karte (OpenStreetMap)
+// ============================================================
+let standortTimer = null;
+
+function onStandortChange() {
+  clearTimeout(standortTimer);
+  standortTimer = setTimeout(() => {
+    const plz = document.getElementById('f-plz').value.trim();
+    const stadt = document.getElementById('f-stadt').value.trim();
+    if ((plz.length === 5 && /^\d{5}$/.test(plz)) || stadt.length >= 3) {
+      searchStandort();
+    }
+  }, 900);
+}
+
+async function searchStandort() {
+  const plz = document.getElementById('f-plz').value.trim();
+  const stadt = document.getElementById('f-stadt').value.trim();
+  if (!plz && !stadt) return;
+
+  const query = [plz, stadt, 'Deutschland'].filter(Boolean).join(' ');
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1&countrycodes=de`;
+
+  try {
+    const res = await fetch(url, { headers: { 'Accept-Language': 'de' } });
+    const data = await res.json();
+    if (!data.length) {
+      document.getElementById('map-info').textContent = 'Standort nicht gefunden – bitte PLZ oder Stadt prüfen.';
+      document.getElementById('map-container').style.display = 'block';
+      return;
+    }
+    const { lat, lon, display_name } = data[0];
+    const zoom = 13;
+    const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${parseFloat(lon)-0.05},${parseFloat(lat)-0.04},${parseFloat(lon)+0.05},${parseFloat(lat)+0.04}&layer=mapnik&marker=${lat},${lon}`;
+    document.getElementById('map-frame').src = mapSrc;
+    document.getElementById('map-info').innerHTML =
+      `📍 <strong>${display_name.split(',').slice(0,3).join(', ')}</strong> · ${parseFloat(lat).toFixed(5)}°N ${parseFloat(lon).toFixed(5)}°E`;
+    document.getElementById('map-container').style.display = 'block';
+  } catch(e) {
+    document.getElementById('map-info').textContent = 'Karte konnte nicht geladen werden (Netzwerkfehler).';
+    document.getElementById('map-container').style.display = 'block';
+  }
+}
+
+// ============================================================
+// Init
+// ============================================================
+loadStorage();
+recalc();
+</script>
+</body>
+</html>
